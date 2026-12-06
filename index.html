@@ -1,208 +1,192 @@
 <!DOCTYPE html>
+<!-- Tells the browser this document is an HTML5 webpage -->
 <html lang="en">
+<!-- Root container for the entire webpage -->
+
 <head>
+  <!-- Contains page settings, title, and visual styling (not directly shown as game objects) -->
   <meta charset="UTF-8">
-  <title>World Traveler RPG</title>
+  <!-- Supports standard text characters and symbols -->
+  <title>3D World Traveler RPG</title>
+  <!-- Sets the title shown on the browser tab -->
+
   <style>
+    /* CSS section: controls how the webpage and UI boxes look */
     body {
-      margin: 0;
-      background: #121212;
-      color: #f0f0f0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
+      margin: 0; /* Removes default white spacing around the edges of the browser */
+      overflow: hidden; /* Hides scrollbars so the 3D game fills the screen cleanly */
+      background: #111; /* Sets a dark background color behind the 3D canvas */
+      font-family: 'Segoe UI', sans-serif; /* Sets the text font */
+      color: white; /* Sets default text color to white */
     }
-    h1 { margin: 10px 0 5px; font-size: 24px; }
-    #gameContainer { position: relative; }
-    canvas {
-      background: #2e5a36;
-      border: 4px solid #444;
-      border-radius: 8px;
-      display: block;
+    #hud {
+      position: absolute; /* Floats the UI box on top of the 3D game */
+      top: 15px; left: 15px; /* Places the box 15px from the top-left corner */
+      background: rgba(0, 0, 0, 0.7); /* Gives the box a semi-transparent black background */
+      padding: 15px; /* Adds inner spacing around the text */
+      border-radius: 8px; /* Rounds the corners of the box */
+      border: 1px solid #444; /* Adds a thin gray border */
+      max-width: 320px; /* Prevents the box from getting too wide */
     }
-    #uiBar {
-      width: 600px;
-      background: #1e1e1e;
-      padding: 12px;
-      box-sizing: border-box;
-      border-radius: 8px;
-      margin-top: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border: 1px solid #333;
-    }
-    #dialogueBox {
-      position: absolute;
-      bottom: 15px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 540px;
-      background: rgba(0, 0, 0, 0.85);
-      border: 2px solid #f1c40f;
-      padding: 15px;
-      border-radius: 6px;
-      display: none;
-    }
+    h1 { margin: 0 0 8px; font-size: 20px; color: #f1c40f; } /* Styles the gold title text */
+    p { margin: 4px 0; font-size: 13px; color: #ccc; } /* Styles small instruction paragraphs */
     .skill-badge {
-      background: #2980b9;
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-size: 13px;
-      margin-left: 5px;
+      display: inline-block; /* Lets skill badges sit side by side */
+      background: #2980b9; /* Blue background for unlocked skills */
+      padding: 4px 8px; /* Inner spacing inside each badge */
+      border-radius: 4px; /* Slightly rounded badge corners */
+      font-size: 12px; /* Small text size */
+      margin: 4px 4px 0 0; /* Spacing between badges */
+      font-weight: bold; /* Makes skill names bold */
+    }
+    #dialogue {
+      position: absolute; /* Floats the NPC speech box over the game */
+      bottom: 30px; /* Places it near the bottom of the screen */
+      left: 50%; /* Moves the left edge to the horizontal center */
+      transform: translateX(-50%); /* Shifts it back by half its width to center it perfectly */
+      width: 500px; max-width: 90%; /* Sets width to 500px (or 90% on small screens) */
+      background: rgba(15, 15, 25, 0.9); /* Dark semi-transparent dialogue background */
+      border: 2px solid #f1c40f; /* Gold border around the dialogue box */
+      padding: 16px; /* Inner spacing */
+      border-radius: 8px; /* Rounded corners */
+      display: none; /* Hides the dialogue box until the player walks near an NPC */
+      text-align: center; /* Centers the text inside the box */
     }
   </style>
 </head>
+
 <body>
+  <!-- Visible webpage elements -->
 
-  <h1>World Traveler: Skill Quest</h1>
-  <p style="margin: 0 0 10px; color: #aaa; font-size: 14px;">
-    Use <b>Arrow Keys</b> or <b>WASD</b> to move. Walk up to travelers to learn skills!
-  </p>
-
-  <div id="gameContainer">
-    <canvas id="world" width="600" height="400"></canvas>
-    <div id="dialogueBox">
-      <strong id="npcName" style="color: #f1c40f;"></strong>
-      <p id="npcText" style="margin: 5px 0 0;"></p>
+  <div id="hud">
+    <!-- Top-left Heads-Up Display (HUD) showing controls and skills -->
+    <h1>3D World Traveler</h1>
+    <p>Move: <b>WASD</b> or <b>Arrow Keys</b></p>
+    <p id="controlsHint" style="color: #2ecc71;"></p> <!-- Empty text updated when new controls unlock -->
+    <div style="margin-top: 10px;">
+      <strong>Skills:</strong>
+      <div id="skillsList"><span style="color:#888; font-size:12px;">None yet - explore & meet people!</span></div>
     </div>
   </div>
 
-  <div id="uiBar">
-    <div><strong>Unlocked Skills:</strong> <span id="skillsList">None yet</span></div>
-    <div id="dashHint" style="color: #2ecc71; font-size: 13px; display: none;">Press <b>SPACE</b> to Dash!</div>
+  <div id="dialogue">
+    <!-- Bottom popup box for NPC conversations -->
+    <strong id="npcName" style="color: #f1c40f; font-size: 16px;"></strong> <!-- Displays NPC's name -->
+    <p id="npcText" style="color: #fff; margin-top: 8px; font-size: 14px;"></p> <!-- Displays NPC's message -->
   </div>
 
-  <script>
-    const canvas = document.getElementById('world');
-    const ctx = canvas.getContext('2d');
-    const dialogueBox = document.getElementById('dialogueBox');
-    const npcNameEl = document.getElementById('npcName');
-    const npcTextEl = document.getElementById('npcText');
-    const skillsListEl = document.getElementById('skillsList');
-    const dashHintEl = document.getElementById('dashHint');
+  <!-- Downloads the Three.js 3D graphics library from the internet so we can use 'THREE' commands -->
+  <script src="https://cloudflare.com"></script>
 
-    // Player state
-    const player = {
-      x: 80, y: 200, size: 24, speed: 3, color: '#3498db',
-      skills: []
+  <script>
+    // ==========================================
+    // 1. SETUP 3D SCENE, CAMERA, AND RENDERER
+    // ==========================================
+
+    const scene = new THREE.Scene(); // Creates the 3D world container that holds all objects and lights
+    scene.background = new THREE.Color(0x87ceeb); // Colors the sky light blue
+    scene.fog = new THREE.Fog(0x87ceeb, 20, 65); // Adds distance fog that fades objects out between 20 and 65 units away
+
+    // Creates a 3D camera (60° field of view, screen aspect ratio, near clip 0.1, far clip 1000)
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true }); // Creates the WebGL engine that draws 3D graphics smoothly
+    renderer.setSize(window.innerWidth, window.innerHeight); // Makes the 3D canvas match the full browser window size
+    renderer.shadowMap.enabled = true; // Turns on real-time 3D shadows
+    document.body.appendChild(renderer.domElement); // Inserts the 3D canvas into the webpage body
+
+    // ==========================================
+    // 2. LIGHTING
+    // ==========================================
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); // Adds soft overall light so shadows aren't pitch black
+    scene.add(ambientLight); // Places the ambient light into the world
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8); // Creates sunlight shining from one direction
+    dirLight.position.set(15, 30, 15); // Places the sun high up in the sky (x=15, y=30, z=15)
+    dirLight.castShadow = true; // Allows this light to cast shadows from objects
+    scene.add(dirLight); // Adds the directional sunlight to the scene
+
+    // ==========================================
+    // 3. GROUND & SCENERY
+    // ==========================================
+
+    const groundGeo = new THREE.PlaneGeometry(100, 100); // Creates a flat 100x100 square shape for the ground
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x3b7a57 }); // Creates a grass-green material that reacts to light
+    const ground = new THREE.Mesh(groundGeo, groundMat); // Combines the shape and material into a 3D ground object
+    ground.rotation.x = -Math.PI / 2; // Rotates the vertical plane 90 degrees flat so it acts like a floor
+    ground.receiveShadow = true; // Allows shadows from trees and characters to appear on the ground
+    scene.add(ground); // Adds the ground to the 3D world
+
+    // Reusable function to build a 3D tree at any (x, z) coordinate
+    function createTree(x, z) {
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.3, 0.4, 2), // Cylinder shape for tree trunk (top radius, bottom radius, height)
+        new THREE.MeshStandardMaterial({ color: 0x8b5a2b }) // Brown bark material
+      );
+      trunk.position.set(x, 1, z); // Places trunk at (x, z) and y=1 (half its height so bottom sits on ground)
+      trunk.castShadow = true; // Makes trunk cast a shadow
+
+      const leaves = new THREE.Mesh(
+        new THREE.ConeGeometry(1.5, 3.5, 8), // Cone shape for pine leaves (radius, height, 8 sides)
+        new THREE.MeshStandardMaterial({ color: 0x228b22 }) // Forest green material
+      );
+      leaves.position.set(x, 3.2, z); // Places leaves on top of the trunk
+      leaves.castShadow = true; // Makes leaves cast a shadow
+
+      scene.add(trunk, leaves); // Adds both trunk and leaves to the 3D world
+    }
+
+    // Loops through a list of [x, z] coordinates and places a tree at each spot
+    [[-10, -10], [12, -8], [-15, 10], [18, 14], [0, -22], [-22, -4]].forEach(pos => createTree(pos[0], pos[1]));
+
+    // ==========================================
+    // 4. PLAYER CHARACTER
+    // ==========================================
+
+    const player = new THREE.Group(); // Creates a container group so body and aura move together as one player
+
+    const bodyMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1.5, 1), // Box shape for the player (width 1, height 1.5, depth 1)
+      new THREE.MeshStandardMaterial({ color: 0x3498db }) // Blue material for player body
+    );
+    bodyMesh.position.y = 0.75; // Lifts box by half its height (0.75) so its feet touch y=0 (the ground)
+    bodyMesh.castShadow = true; // Player casts a shadow
+    player.add(bodyMesh); // Attaches the body box to the player group
+
+    // Creates the glowing ring for the Flame Aura skill
+    const auraMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.9, 0.08, 8, 24), // Donut/ring shape (radius 0.9, tube thickness 0.08)
+      new THREE.MeshBasicMaterial({ color: 0xff6600 }) // Bright glowing orange material
+    );
+    auraMesh.rotation.x = Math.PI / 2; // Rotates ring flat around the player's feet
+    auraMesh.position.y = 0.1; // Places it slightly above the ground
+    auraMesh.visible = false; // Hides the ring until the player learns "Flame Aura"
+    player.add(auraMesh); // Attaches the ring to the player group
+
+    scene.add(player); // Places the complete player group into the 3D world
+
+    // Stores player movement stats and learned skills
+    const playerState = {
+      speed: 0.15, // Normal walking speed
+      velocityY: 0, // Current upward/downward jump speed
+      isGrounded: true, // Tracks whether the player is standing on the ground
+      skills: [] // List of skill names unlocked by the player
     };
 
-    // World characters (NPCs) who teach skills
+    // ==========================================
+    // 5. NPCS (CHARACTERS WHO TEACH SKILLS)
+    // ==========================================
+
+    // Array of objects storing each NPC's data, position, and skill
     const npcs = [
       {
-        name: "Hermes the Runner",
-        x: 220, y: 100, size: 24, color: '#e67e22',
-        skill: "Sprint (Spacebar)",
-        text: "You look slow! Take the 'Sprint' skill. Hold SPACE while moving to dash faster!",
-        learned: false
+        name: "Hermes the Swift",
+        x: 6, z: -5, color: 0xe67e22, // Orange NPC at coordinates (6, -5)
+        skill: "Sprint",
+        text: "Greetings traveler! Hold SHIFT while moving to Sprint across the land.",
+        learned: false // Tracks if player already talked to this NPC
       },
       {
-        name: "Pyra the Mage",
-        x: 450, y: 280, size: 24, color: '#e74c3c',
-        skill: "Flame Aura",
-        text: "The wilds are dark. I grant you 'Flame Aura' — your character now glows with inner fire!",
-        learned: false
-      },
-      {
-        name: "Elder Sage",
-        x: 480, y: 90, size: 24, color: '#9b59b6',
-        skill: "Master Explorer",
-        text: "You have traveled far and met many teachers. You are now a Master Explorer!",
-        learned: false
-      }
-    ];
-
-    const keys = {};
-    window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
-    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-
-    function update() {
-      let currentSpeed = player.speed;
-      if (player.skills.includes("Sprint (Spacebar)") && keys[' ']) {
-        currentSpeed = 6;
-      }
-
-      if (keys['arrowup'] || keys['w']) player.y -= currentSpeed;
-      if (keys['arrowdown'] || keys['s']) player.y += currentSpeed;
-      if (keys['arrowleft'] || keys['a']) player.x -= currentSpeed;
-      if (keys['arrowright'] || keys['d']) player.x += currentSpeed;
-
-      // Keep player inside map bounds
-      player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
-      player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
-
-      // Check interactions with NPCs
-      let talking = false;
-      npcs.forEach(npc => {
-        const dist = Math.hypot(player.x - npc.x, player.y - npc.y);
-        if (dist < 40) {
-          talking = true;
-          dialogueBox.style.display = 'block';
-          npcNameEl.textContent = npc.name;
-          npcTextEl.textContent = npc.text;
-
-          if (!npc.learned) {
-            npc.learned = true;
-            player.skills.push(npc.skill);
-            updateSkillsUI();
-          }
-        }
-      });
-
-      if (!talking) {
-        dialogueBox.style.display = 'none';
-      }
-    }
-
-    function updateSkillsUI() {
-      skillsListEl.innerHTML = player.skills
-        .map(s => `<span class="skill-badge">${s}</span>`)
-        .join('');
-      if (player.skills.includes("Sprint (Spacebar)")) {
-        dashHintEl.style.display = 'block';
-      }
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Draw simple decorative paths
-      ctx.fillStyle = '#3b6e44';
-      ctx.fillRect(50, 180, 500, 40);
-      ctx.fillRect(210, 90, 40, 220);
-
-      // Draw NPCs
-      npcs.forEach(npc => {
-        ctx.fillStyle = npc.color;
-        ctx.fillRect(npc.x, npc.y, npc.size, npc.size);
-        ctx.fillStyle = '#fff';
-        ctx.font = '12px sans-serif';
-        ctx.fillText(npc.name, npc.x - 15, npc.y - 8);
-      });
-
-      // Draw Flame Aura if learned
-      if (player.skills.includes("Flame Aura")) {
-        ctx.strokeStyle = '#f39c12';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(player.x - 4, player.y - 4, player.size + 8, player.size + 8);
-      }
-
-      // Draw Player
-      ctx.fillStyle = player.color;
-      ctx.fillRect(player.x, player.y, player.size, player.size);
-    }
-
-    function loop() {
-      update();
-      draw();
-      requestAnimationFrame(loop);
-    }
-
-    loop();
-  </script>
-</body>
-</html>
+        name: "Aero the Jumper",
+        x: -8, z: -12, color: 0x2ecc71, // Green NPC at coordinates (-8, -12)
